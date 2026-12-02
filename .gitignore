@@ -1,82 +1,50 @@
-# Prerequisites
-*.d
+# Python environments and local secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
 
-# Precompiled Headers
-*.gch
-*.pch
+# Jupyter checkpoints (keep notebooks)
+.ipynb_checkpoints/
 
-# Linker files
-*.ilk
+# IDE local settings
+.idea/
+.vscode/
+.vs/
+*.suo
+*.user
 
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
+# Temporary build artifacts
 build/
 Build/
 build-*/
-
-# Visual Studio
-**/.vs/
-**/[Dd]ebug/
-**/[Rr]elease/
-**/[Xx]64/
-**/[Ww]in32/
-**/ipch/
-*.suo
-*.user
-*.VC.db
-*.VC.VC.opendb
-*.opendb
-*.ipch
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
+*.obj
+*.exe
+*.pdb
+*.ilk
 
 # Temporary files
 *.tmp
-*.log
 *.bak
 *.swp
+*.log
 
-# vcpkg
-vcpkg_installed/
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+# Keep tests/, results/, CSV, figures and notebooks versioned.
