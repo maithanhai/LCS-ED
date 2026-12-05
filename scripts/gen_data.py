@@ -1,12 +1,16 @@
-import pandas as pd
 import random
 from pathlib import Path
-from scripts.config import (SMALL_SIZES,LARGE_SIZES,SEED,KINDS,
-                    TESTS_PER_KIND,ALPHABET)
+import pandas as pd
+from scripts.config import SMALL_SIZES, LARGE_SIZES, SEED, KINDS, TESTS_PER_KIND, ALPHABET
+
+
 def main():
     project_dir = Path(__file__).resolve().parent.parent
-    output_dir = project_dir/"tests"/"generated"
+    output_dir = project_dir / "tests" / "generated"
     output_dir.mkdir(parents=True, exist_ok=True)
+    for old_file in output_dir.iterdir():
+        if old_file.is_file():
+            old_file.unlink()
 
     manifest = []
     for n in SMALL_SIZES + LARGE_SIZES:
@@ -15,25 +19,15 @@ def main():
                 seed = SEED + len(manifest)
                 rng = random.Random(seed)
 
-                x = "".join(rng.choice(ALPHABET) for _ in range(n))
-                if kind == "random":
-                    y = "".join(
-                        rng.choice(ALPHABET) for _ in range(n)
-                    )
-                elif kind == "identical":
-                    y = x
+                if kind == "disjoint":
+                    x, y = "A" * n, "C" * n
                 else:
-                    x = "A" * n
-                    y = "C" * n
+                    x = "".join(rng.choice(ALPHABET) for _ in range(n))
+                    y = x if kind == "identical" else "".join(rng.choice(ALPHABET) for _ in range(n))
 
                 test_id = f"n{n}_{kind}_{index}"
                 path = output_dir / f"{test_id}.txt"
-
-                # Dòng đầu là X, dòng thứ hai là Y.
-                path.write_text(
-                    x + "\n" + y + "\n",
-                    encoding="utf-8",
-                )
+                path.write_text(f"{x}\n{y}\n", encoding="utf-8")
 
                 manifest.append({
                     "id": test_id,
@@ -46,10 +40,9 @@ def main():
                 })
 
     manifest_path = output_dir / "manifest.csv"
-    manifest_df = pd.DataFrame(manifest)
-    manifest_df.to_csv(manifest_path,index=False,encoding="utf-8")
-    print(f"Đã sinh {len(manifest)} bộ dữ liệu.")
-    print(f"Danh sách bộ dữ liệu: {manifest_path}")
+    pd.DataFrame(manifest).to_csv(manifest_path, index=False, encoding="utf-8")
+    print(f"Đã sinh {len(manifest)} bộ dữ liệu -> {manifest_path}")
+
 
 if __name__ == "__main__":
     main()

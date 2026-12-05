@@ -1,7 +1,6 @@
 import random
-
-from algorithms.lcs import *
-from algorithms.edit_distance import *
+from algorithms.lcs import lcs_brute_force, lcs_top_down, lcs_bottom_up
+from algorithms.edit_distance import ed_brute_force, ed_top_down, ed_bottom_up
 
 LCS_ALGORITHMS = {
     "brute_force": lcs_brute_force,
@@ -15,29 +14,17 @@ ED_ALGORITHMS = {
     "bottom_up": ed_bottom_up,
 }
 
-def check_case(x, y, expected_lcs, expected_ed):
-    for name, function in LCS_ALGORITHMS.items():
-        actual = function(x, y)
 
-        if actual != expected_lcs:
-            raise AssertionError(
-                f"LCS/{name}: "
-                f"x={x!r}, y={y!r}, "
-                f"nhận {actual}, cần {expected_lcs}"
-            )
+def check_case(x: str, y: str, expected_lcs: int, expected_ed: int):
+    for name, fn in LCS_ALGORITHMS.items():
+        actual = fn(x, y)
+        assert actual == expected_lcs, f"LCS/{name}: x={x!r}, y={y!r}, nhận {actual}, cần {expected_lcs}"
+    for name, fn in ED_ALGORITHMS.items():
+        actual = fn(x, y)
+        assert actual == expected_ed, f"ED/{name}: x={x!r}, y={y!r}, nhận {actual}, cần {expected_ed}"
 
-    for name, function in ED_ALGORITHMS.items():
-        actual = function(x, y)
-
-        if actual != expected_ed:
-            raise AssertionError(
-                f"ED/{name}: "
-                f"x={x!r}, y={y!r}, "
-                f"nhận {actual}, cần {expected_ed}"
-            )
 
 def main():
-    # Mỗi phần tử: X, Y, đáp án LCS, đáp án ED.
     known_tests = [
         ("", "", 0, 0),
         ("", "ABC", 0, 3),
@@ -48,35 +35,20 @@ def main():
         ("AAAA", "AA", 2, 2),
         ("A", "AB", 1, 1),
         ("AB", "A", 1, 1),
+        ("abcde", "ace", 3, 2),
+        ("abcdef", "acef", 4, 2),
     ]
-
-    for x, y, expected_lcs, expected_ed in known_tests:
-        check_case(x, y, expected_lcs, expected_ed)
-
+    for case in known_tests:
+        check_case(*case)
     print(f"PASS: {len(known_tests)} test biết đáp án.")
+
     rng = random.Random(42)
-    number_of_tests = 100
+    for _ in range(100):
+        x = "".join(rng.choice("ABCD") for _ in range(rng.randint(0, 6)))
+        y = "".join(rng.choice("ABCD") for _ in range(rng.randint(0, 6)))
+        check_case(x, y, lcs_bottom_up(x, y), ed_bottom_up(x, y))
+    print("PASS: 100 test ngẫu nhiên.")
 
-    for i in range(number_of_tests):
-        m = rng.randint(0, 6)
-        n = rng.randint(0, 6)
 
-        x_characters = []
-        for j in range(m):
-            x_characters.append(rng.choice("ABCD"))
-        x = "".join(x_characters)
-
-        y_characters = []
-        for j in range(n):
-            y_characters.append(rng.choice("ABCD"))
-        y = "".join(y_characters)
-
-        # Dùng bản bảng làm mốc đối chiếu sau khi qua test biết đáp án.
-        expected_lcs = lcs_bottom_up(x, y)
-        expected_ed = ed_bottom_up(x, y)
-
-        check_case(x, y, expected_lcs, expected_ed)
-
-    print(f"PASS: {number_of_tests} test ngẫu nhiên.")
 if __name__ == "__main__":
     main()
