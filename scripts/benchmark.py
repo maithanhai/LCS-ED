@@ -75,10 +75,14 @@ def main():
             for algo_name in algo_names:
                 func = ALL_ALGORITHMS[problem][algo_name]
                 peak_mem_kb = measure_peak_mem_kb(func, x, y) if MEASURE_MEMORY else 0.0
+                counter = {}
+                func(x, y, counter)
+                comparisons = counter["comparisons"]
 
                 for rep in range(1, REPEATS + 1):
                     t0 = time.perf_counter()
                     ans = func(x, y)
+                    t1 = time.perf_counter()
                     raw_rows.append({
                         "problem": problem,
                         "algorithm": algo_name,
@@ -89,8 +93,9 @@ def main():
                         "n": row.n,
                         "repeat": rep,
                         "result": ans,
-                        "time_ms": (time.perf_counter() - t0) * 1000.0,
+                        "time_ms": (t1 - t0) * 1000.0,
                         "peak_mem_kb": peak_mem_kb,
+                        "comparisons": comparisons,
                     })
 
     raw_df = pd.DataFrame(raw_rows)
@@ -99,6 +104,7 @@ def main():
         mean_ms=("time_ms", "mean"),
         std_ms=("time_ms", "std"),
         mean_mem_kb=("peak_mem_kb", "mean"),
+        mean_comparison=("comparisons", "mean"),
     )
 
     raw_df[["time_ms", "peak_mem_kb"]] = raw_df[["time_ms", "peak_mem_kb"]].round(4)
