@@ -1,112 +1,120 @@
+import os
 import platform
 import sys
 import time
 import tracemalloc
-from pathlib import Path
+from importlib.metadata import version
+
 import pandas as pd
 
-from algorithms.lcs import lcs_brute_force, lcs_top_down, lcs_bottom_up, lcs_space_optimized
-from algorithms.edit_distance import ed_brute_force, ed_top_down, ed_bottom_up, ed_space_optimized
-from scripts.config import (
-    BENCHMARK_PROBLEMS,
-    BENCHMARK_REGIMES,
-    LARGE_ALGORITHMS,
-    LARGE_SIZES,
-    MEASURE_MEMORY,
-    RECURSION_LIMIT,
-    REPEATS,
-    SMALL_ALGORITHMS,
-    SMALL_SIZES,
-)
+from algorithms.main import ALL_ALGORITHMS
+from scripts.config import DATA_DIR, RECURSION_LIMIT, REPEATS, RESULTS_DIR, ROOT
 
-ALL_ALGORITHMS = {
-    "lcs": {
-        "brute_force": lcs_brute_force,
-        "top_down": lcs_top_down,
-        "bottom_up": lcs_bottom_up,
-        "space_optimized": lcs_space_optimized,
-    },
-    "ed": {
-        "brute_force": ed_brute_force,
-        "top_down": ed_top_down,
-        "bottom_up": ed_bottom_up,
-        "space_optimized": ed_space_optimized,
-    },
-}
+
+def count_comparisons(func, x, y):
+    comparisons = 0
+
+    class CountedCharacter(str):
+        def __eq__(self, other):
+            nonlocal comparisons
+            comparisons += 1
+            return super().__eq__(other)
+
+    answer = func(tuple(map(CountedCharacter, x)), tuple(map(CountedCharacter, y)))
+    return answer, comparisons
 
 
 def measure_peak_mem_kb(func, x: str, y: str) -> float:
     tracemalloc.start()
-    func(x, y)
-    _, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
+    try:
+        func(x, y)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
     return peak / 1024.0
+
+
+def summarize(raw):
+    keys = ["problem", "algorithm", "regime", "kind", "m", "n"]
+    return raw.groupby(keys, as_index=False).agg(
+        runs=("time_ms", "count"),
+        cases=("test_id", "nunique"),
+        mean_ms=("time_ms", "mean"),
+        std_ms=("time_ms", "std"),
+        mean_comparisons=("comparisons", "mean"),
+        std_comparisons=("comparisons", "std"),
+        mean_mem_kb=("peak_mem_kb", "mean"),
+        std_mem_kb=("peak_mem_kb", "std"),
+    )
 
 
 def main():
     sys.setrecursionlimit(RECURSION_LIMIT)
-    project_dir = Path(__file__).resolve().parent.parent
-    results_dir = project_dir / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
+    manifest = pd.read_csv(DATA_DIR / "manifest.csv")
+    records = []
+    for row in manifest.itertuples(index=False):
+        x, y = (ROOT / row.path).read_text(encoding="utf-8").splitlines()
+        if (len(x), len(y)) != (row.m, row.n):
+            raise ValueError(f"Incorrect input lengths for {row.id}")
 
-    (results_dir / "machine_info.txt").write_text(
-        f"OS: {platform.system()} {platform.release()}\n"
-        f"CPU: {platform.processor()}\n"
-        f"Python: {sys.version.split()[0]}\n",
-        encoding="utf-8",
-    )
+        for problem, algorithms in ALL_ALGORITHMS.items():
+            expected = None
+            for name, func in algorithms.items():
+                if name == "brute_force" and row.regime != "small":
+                    continue
 
-    allowed_sizes = set()
-    if "small" in BENCHMARK_REGIMES:
-        allowed_sizes.update(SMALL_SIZES)
-    if "large" in BENCHMARK_REGIMES:
-        allowed_sizes.update(LARGE_SIZES)
+                first_record = len(records)
+                for repeat in range(1, REPEATS + 1):
+                    start = time.perf_counter()
+                    answer = func(x, y)
+                    stop = time.perf_counter()
 
-    manifest_df = pd.read_csv(project_dir / "tests" / "generated" / "manifest.csv")
-    df = manifest_df[manifest_df["regime"].isin(BENCHMARK_REGIMES) & manifest_df["n"].isin(allowed_sizes)]
+                    if expected is None:
+                        expected = answer
+                    if answer != expected:
+                        raise ValueError(f"Inconsistent result for {row.id}: {problem}/{name}")
 
-    raw_rows = []
-    for row in df.itertuples(index=False):
-        lines = (project_dir / row.path).read_text(encoding="utf-8").splitlines()
-        x, y = (lines[0] if len(lines) > 0 else ""), (lines[1] if len(lines) > 1 else "")
-        algo_names = SMALL_ALGORITHMS if row.regime == "small" else LARGE_ALGORITHMS
-
-        for problem in BENCHMARK_PROBLEMS:
-            for algo_name in algo_names:
-                func = ALL_ALGORITHMS[problem][algo_name]
-                peak_mem_kb = measure_peak_mem_kb(func, x, y) if MEASURE_MEMORY else 0.0
-
-                for rep in range(1, REPEATS + 1):
-                    t0 = time.perf_counter()
-                    ans = func(x, y)
-                    raw_rows.append({
+                    records.append({
                         "problem": problem,
-                        "algorithm": algo_name,
+                        "algorithm": name,
                         "regime": row.regime,
                         "kind": row.kind,
                         "test_id": row.id,
                         "m": row.m,
                         "n": row.n,
-                        "repeat": rep,
-                        "result": ans,
-                        "time_ms": (time.perf_counter() - t0) * 1000.0,
-                        "peak_mem_kb": peak_mem_kb,
+                        "repeat": repeat,
+                        "result": answer,
+                        "time_ms": (stop - start) * 1000.0,
                     })
 
-    raw_df = pd.DataFrame(raw_rows)
-    summary_df = raw_df.groupby(["problem", "algorithm", "regime", "kind", "n"], as_index=False).agg(
-        runs=("time_ms", "count"),
-        mean_ms=("time_ms", "mean"),
-        std_ms=("time_ms", "std"),
-        mean_mem_kb=("peak_mem_kb", "mean"),
+                counted_answer, comparisons = count_comparisons(func, x, y)
+                if counted_answer != expected:
+                    raise ValueError(f"Inconsistent counted result for {row.id}: {problem}/{name}")
+                records[first_record]["comparisons"] = comparisons
+
+                if name in {"bottom_up", "space_optimized"}:
+                    records[first_record]["peak_mem_kb"] = measure_peak_mem_kb(func, x, y)
+
+    raw = pd.DataFrame(records).astype({"comparisons": "Int64"})
+    summary = summarize(raw)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    raw.to_csv(RESULTS_DIR / "raw.csv", index=False)
+    summary.to_csv(RESULTS_DIR / "summary.csv", index=False)
+
+    cpu = os.environ.get("PROCESSOR_IDENTIFIER") or platform.processor() or platform.machine()
+    packages = ("numpy", "pandas", "matplotlib")
+    (RESULTS_DIR / "machine_info.txt").write_text(
+        f"OS: {platform.platform()}\n"
+        f"CPU: {cpu}\n"
+        f"Logical CPUs: {os.cpu_count()}\n"
+        f"Python: {platform.python_implementation()} {platform.python_version()}\n"
+        f"Python build compiler: {platform.python_compiler()}\n"
+        f"Clock: {time.get_clock_info('perf_counter')}\n"
+        f"Recursion limit: {RECURSION_LIMIT}\n"
+        + "".join(f"{package}: {version(package)}\n" for package in packages),
+        encoding="utf-8",
     )
-
-    raw_df[["time_ms", "peak_mem_kb"]] = raw_df[["time_ms", "peak_mem_kb"]].round(4)
-    summary_df[["mean_ms", "std_ms", "mean_mem_kb"]] = summary_df[["mean_ms", "std_ms", "mean_mem_kb"]].round(4)
-
-    raw_df.to_csv(results_dir / "raw.csv", index=False, float_format="%.4f", encoding="utf-8")
-    summary_df.to_csv(results_dir / "summary.csv", index=False, float_format="%.4f", encoding="utf-8")
-    print(f"Xong: raw.csv ({len(raw_df)} dòng), summary.csv ({len(summary_df)} dòng).")
+    print(f"Xong: raw.csv ({len(raw)} dòng), summary.csv ({len(summary)} dòng).")
 
 
 if __name__ == "__main__":
