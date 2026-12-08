@@ -13,14 +13,24 @@ def main():
             old_file.unlink()
 
     manifest = []
+    middle = len(ALPHABET) // 2
+    left_alphabet = ALPHABET[:middle]
+    right_alphabet = ALPHABET[middle:]
     for n in SMALL_SIZES + LARGE_SIZES:
+        disjoint_pairs = set()
         for kind in KINDS:
             for index in range(1, TESTS_PER_KIND + 1):
                 seed = SEED + len(manifest)
                 rng = random.Random(seed)
 
                 if kind == "disjoint":
-                    x, y = "A" * n, "C" * n
+                    while True:
+                        x = "".join(rng.choice(left_alphabet) for _ in range(n))
+                        y = "".join(rng.choice(right_alphabet) for _ in range(n))
+                        pair = (x, y)
+                        if pair not in disjoint_pairs:
+                            disjoint_pairs.add(pair)
+                            break
                 else:
                     x = "".join(rng.choice(ALPHABET) for _ in range(n))
                     y = x if kind == "identical" else "".join(rng.choice(ALPHABET) for _ in range(n))

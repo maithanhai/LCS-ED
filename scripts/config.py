@@ -12,4 +12,3 @@ BENCHMARK_REGIMES = ["small", "large"]
 SMALL_ALGORITHMS = ["brute_force", "top_down", "bottom_up",'space_optimized']
 LARGE_ALGORITHMS = ["top_down", "bottom_up",'space_optimized']
 RECURSION_LIMIT = 5000
-MEASURE_MEMORY = True

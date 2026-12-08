@@ -1,5 +1,5 @@
 import random
-from algorithms.lcs import lcs_brute_force, lcs_top_down, lcs_bottom_up, lcs_space_optimized, lcs_trace
+from algorithms.lcs import lcs_brute_force, lcs_top_down, lcs_bottom_up, lcs_space_optimized
 from algorithms.edit_distance import ed_brute_force, ed_top_down, ed_bottom_up, ed_space_optimized
 
 LCS_ALGORITHMS = {

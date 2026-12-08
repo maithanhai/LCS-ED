@@ -1,23 +1,12 @@
 import platform
 import sys
 import time
-import tracemalloc
 from pathlib import Path
 import pandas as pd
 
 from algorithms.lcs import lcs_brute_force, lcs_top_down, lcs_bottom_up, lcs_space_optimized
 from algorithms.edit_distance import ed_brute_force, ed_top_down, ed_bottom_up, ed_space_optimized
-from scripts.config import (
-    BENCHMARK_PROBLEMS,
-    BENCHMARK_REGIMES,
-    LARGE_ALGORITHMS,
-    LARGE_SIZES,
-    MEASURE_MEMORY,
-    RECURSION_LIMIT,
-    REPEATS,
-    SMALL_ALGORITHMS,
-    SMALL_SIZES,
-)
+from scripts.config import BENCHMARK_PROBLEMS, BENCHMARK_REGIMES, LARGE_ALGORITHMS, LARGE_SIZES, RECURSION_LIMIT, REPEATS, SMALL_ALGORITHMS, SMALL_SIZES
 
 ALL_ALGORITHMS = {
     "lcs": {
@@ -33,14 +22,6 @@ ALL_ALGORITHMS = {
         "space_optimized": ed_space_optimized,
     },
 }
-
-
-def measure_peak_mem_kb(func, x: str, y: str) -> float:
-    tracemalloc.start()
-    func(x, y)
-    _, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    return peak / 1024.0
 
 
 def main():
@@ -74,7 +55,6 @@ def main():
         for problem in BENCHMARK_PROBLEMS:
             for algo_name in algo_names:
                 func = ALL_ALGORITHMS[problem][algo_name]
-                peak_mem_kb = measure_peak_mem_kb(func, x, y) if MEASURE_MEMORY else 0.0
                 counter = {}
                 func(x, y, counter)
                 comparisons = counter["comparisons"]
@@ -94,7 +74,6 @@ def main():
                         "repeat": rep,
                         "result": ans,
                         "time_ms": (t1 - t0) * 1000.0,
-                        "peak_mem_kb": peak_mem_kb,
                         "comparisons": comparisons,
                     })
 
@@ -103,12 +82,11 @@ def main():
         runs=("time_ms", "count"),
         mean_ms=("time_ms", "mean"),
         std_ms=("time_ms", "std"),
-        mean_mem_kb=("peak_mem_kb", "mean"),
         mean_comparison=("comparisons", "mean"),
     )
 
-    raw_df[["time_ms", "peak_mem_kb"]] = raw_df[["time_ms", "peak_mem_kb"]].round(4)
-    summary_df[["mean_ms", "std_ms", "mean_mem_kb"]] = summary_df[["mean_ms", "std_ms", "mean_mem_kb"]].round(4)
+    raw_df["time_ms"] = raw_df["time_ms"].round(4)
+    summary_df[["mean_ms", "std_ms"]] = summary_df[["mean_ms", "std_ms"]].round(4)
 
     raw_df.to_csv(results_dir / "raw.csv", index=False, float_format="%.4f", encoding="utf-8")
     summary_df.to_csv(results_dir / "summary.csv", index=False, float_format="%.4f", encoding="utf-8")

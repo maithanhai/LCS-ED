@@ -68,6 +68,7 @@ def lcs_space_optimized(text1: str, text2: str, counter=None) -> int:
                 curr[j] = prev[j - 1] + 1
             else:
                 curr[j] = max(prev[j], curr[j - 1])
+
         prev, curr = curr, prev
     return prev[n]
 

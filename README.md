@@ -25,7 +25,7 @@ Tìm **dãy con chung dài nhất (LCS)** và **khoảng cách chỉnh sửa Lev
 | `kind` | Kiểu dữ liệu test | `random` (ngẫu nhiên), `identical` (giống hệt – tốt nhất), `disjoint` (rời nhau – xấu nhất). |
 | `seed` | Hạt giống ngẫu nhiên | Số cố định giúp sinh lại đúng cùng một bộ dữ liệu ngẫu nhiên. |
 | `manifest.csv` | Bảng danh mục dữ liệu | File liệt kê toàn bộ các bộ test đã sinh kèm thông tin kích thước và đường dẫn. |
-| `benchmark` | Đo hiệu năng thực nghiệm | Chạy lặp nhiều lần để đo thời gian (`mean_ms`, `std_ms`) và bộ nhớ đỉnh (`peak_mem_kb`). |
+| `benchmark` | Đo hiệu năng thực nghiệm | Chạy lặp nhiều lần để đo thời gian (`mean_ms`, `std_ms`); đếm số phép so sánh ký tự trong lượt riêng. |
 
 ## Cấu trúc thư mục
 
@@ -82,7 +82,6 @@ pip install -r requirements.txt
 | `SMALL_ALGORITHMS` | `["brute_force", "top_down", "bottom_up"]` | Thuật toán nhóm nhỏ |
 | `LARGE_ALGORITHMS` | `["top_down", "bottom_up"]` | Thuật toán nhóm lớn |
 | `RECURSION_LIMIT` | `5000` | Giới hạn đệ quy cho `top_down` |
-| `MEASURE_MEMORY` | `True` | Đo bộ nhớ đỉnh (`peak_mem_kb`) |
 
 ## Cách chạy
 
@@ -109,6 +108,6 @@ jupyter notebook
 ## Kết quả (`results/`)
 
 - `machine_info.txt`: cấu hình máy và phiên bản Python.
-- `raw.csv`: số liệu từng lần đo (`problem, algorithm, regime, kind, test_id, m, n, repeat, result, time_ms, peak_mem_kb`).
-- `summary.csv`: tổng hợp trung bình và độ lệch chuẩn (`mean_ms, std_ms, mean_mem_kb`).
-- `figures/`: `lcs_small_log.png`, `lcs_large_time.png`, `lcs_large_memory.png`, `ed_small_log.png`, `ed_large_time.png`, `ed_large_memory.png`.
+- `raw.csv`: số liệu từng lần đo (`problem, algorithm, regime, kind, test_id, m, n, repeat, result, time_ms, comparisons`).
+- `summary.csv`: tổng hợp trung bình thời gian, độ lệch chuẩn và số phép so sánh (`mean_ms, std_ms, mean_comparison`).
+- `figures/`: mỗi bài có một ảnh so sánh chung (`*_comparison.png`), một ảnh thời gian từng thuật toán (`*_algorithms.png`) và một ảnh số phép so sánh (`*_algorithms_operations.png`).
