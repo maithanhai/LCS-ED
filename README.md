@@ -6,7 +6,7 @@ Tìm **dãy con chung dài nhất (LCS)** và **khoảng cách chỉnh sửa Lev
 
 | Giải thuật | Mã hàm | Thời gian (LCS / ED) | Bộ nhớ phụ |
 | :--- | :--- | :---: | :---: |
-| Vét cạn | `brute_force` | $O(2^{m+n})$ / $O(3^{\max(m, n)})$ | $O(m + n)$ |
+| Vét cạn | `brute_force` | $O(2^{m+n})$ / $O(3^{m+n})$ | $O(m + n)$ |
 | Đệ quy có ghi nhớ | `top_down` | $O(m \cdot n)$ | $O(m \cdot n)$ |
 | Quy hoạch động bảng 2D | `bottom_up` | $O(m \cdot n)$ | $O(m \cdot n)$ |
 | Quy hoạch động tiết kiệm bộ nhớ | `space_optimized` | $O(m \cdot n)$ | $O(\min(m, n))$ |
@@ -43,7 +43,8 @@ LCS-ED/
 │   ├── gen_data.py
 │   ├── run_tests.py
 │   ├── benchmark.py
-│   └── plot_figures.py
+│   ├── plot_figures.py
+│   └── main.py
 ├── notebooks/
 │   ├── 01_lcs.ipynb
 │   └── 02_ed.ipynb
@@ -70,8 +71,8 @@ pip install -r requirements.txt
 
 | Tham số | Giá trị | Mô tả |
 | :--- | :--- | :--- |
-| `SMALL_SIZES` | `[2, 4, 6, 8]` | Kích thước nhóm nhỏ |
-| `LARGE_SIZES` | `[16, 32, 64, 128]` | Kích thước nhóm lớn |
+| `SMALL_SIZES` | `[1, 2, 3, 4, 5, 6, 7, 8]` | Kích thước nhóm nhỏ (8 kích thước) |
+| `LARGE_SIZES` | `[16, 32, 64, 128, 192, 256, 384, 512]` | Kích thước nhóm lớn (8 kích thước) |
 | `ALPHABET` | `'ABCDEFGHIJKLMNOPQRSTUVWXYZ'` | Bảng chữ cái sinh chuỗi |
 | `KINDS` | `['random', 'identical', 'disjoint']` | 3 kiểu dữ liệu |
 | `TESTS_PER_KIND` | `5` | Số bộ test mỗi `(n, kind)` |
@@ -79,8 +80,8 @@ pip install -r requirements.txt
 | `SEED` | `42` | Hạt giống ngẫu nhiên |
 | `BENCHMARK_PROBLEMS` | `["lcs", "ed"]` | Bài toán thực nghiệm |
 | `BENCHMARK_REGIMES` | `["small", "large"]` | Nhóm kích thước thực nghiệm |
-| `SMALL_ALGORITHMS` | `["brute_force", "top_down", "bottom_up"]` | Thuật toán nhóm nhỏ |
-| `LARGE_ALGORITHMS` | `["top_down", "bottom_up"]` | Thuật toán nhóm lớn |
+| `SMALL_ALGORITHMS` | `["brute_force", "top_down", "bottom_up", "space_optimized"]` | Thuật toán nhóm nhỏ |
+| `LARGE_ALGORITHMS` | `["top_down", "bottom_up", "space_optimized"]` | Thuật toán nhóm lớn |
 | `RECURSION_LIMIT` | `5000` | Giới hạn đệ quy cho `top_down` |
 
 ## Cách chạy
@@ -92,7 +93,12 @@ pip install -r requirements.txt
 python -m algorithms.main
 ```
 
-- **Chạy toàn bộ quy trình** (`gen_data` tự xóa dữ liệu cũ trong `tests/generated/` trước khi sinh mới):
+- **Chạy toàn bộ quy trình trong 1 lệnh:**
+```bat
+python -m scripts.main
+```
+
+- **Hoặc chạy từng bước riêng** (`gen_data` tự xóa dữ liệu cũ trong `tests/generated/` trước khi sinh mới):
 ```bat
 python -m scripts.gen_data
 python -m scripts.run_tests
